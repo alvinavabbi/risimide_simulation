@@ -1,0 +1,153 @@
+#include "halo.h"
+#define printf sim_printf
+extern int sim_printf(const char* fmt, ...);
+
+void fw_main(void)
+{
+    WRITE_REGISTER(0x40000000, 0x07);
+    /* Q1: How far is the pen tip above the ground at startup?*/
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+
+    int steps_to_home = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        if (steps_to_home >= 20)
+        {
+            printf("<t:i> <m:fw> Error: HOME limit not reached at startup\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+        steps_to_home++;
+    }
+    float initial_height_mm = steps_to_home * 1.0f;
+    printf("<t:i> <m:fw> Q1 Startup height above ground: %.2f mm\n", initial_height_mm);
+
+    /* Q1: How far can the pen rise from its initial position?*/
+    float max_rise_mm = 18.5f - initial_height_mm;
+    printf("<t:i> <m:fw> Q1 Max rise from initial position: %.2f mm\n", max_rise_mm);
+    WRITE_REGISTER(0x40000008, 0x03);
+    delay_us(20);
+
+    int k;
+    for (k = 0; k < steps_to_home; k++)
+    {
+        if (!(READ_REGISTER(0x40000004) & 0x10))
+        {
+            WRITE_REGISTER(0x40000008, 0x07);
+            delay_us(20);
+            WRITE_REGISTER(0x40000008, 0x03);
+            delay_us(200);
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    /* Q1: How far above the ground is the pen tip after moving down five steps from its initial position?*/
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+    int i;
+    int moved_down_q1_3 = 0;
+    for (i = 0; i < 5; i++)
+    {
+        if (!(READ_REGISTER(0x40000004) & 0x08))
+        {
+            WRITE_REGISTER(0x40000008, 0x05);
+            delay_us(20);
+            WRITE_REGISTER(0x40000008, 0x01);
+            delay_us(200);
+            moved_down_q1_3++;
+        }
+        else
+        {
+            printf("<t:i> <m:fw> Q1 HOME limit reached early\n");
+            break;
+        }
+    }
+    float height_after_5_down_initial_mm = initial_height_mm - (moved_down_q1_3 * 1.0f);
+    if (height_after_5_down_initial_mm < 0.0f)
+    {
+        height_after_5_down_initial_mm = 0.0f;
+    }
+    printf("<t:i> <m:fw> Q1 Height above ground after 5 steps down from initial: %.2f mm\n", height_after_5_down_initial_mm);
+
+    /* Q1: How many steps raise the pen 10 mm from home?*/
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+    }
+    WRITE_REGISTER(0x40000008, 0x03);
+    delay_us(20);
+
+    int steps_10mm = 0;
+    for (steps_10mm = 0; steps_10mm < 10; steps_10mm++)
+    {
+        if (!(READ_REGISTER(0x40000004) & 0x10))
+        {
+            WRITE_REGISTER(0x40000008, 0x07);
+            delay_us(20);
+            WRITE_REGISTER(0x40000008, 0x03);
+            delay_us(200);
+        }
+        else
+        {
+            printf("<t:i> <m:fw> Q1 END limit active\n");
+            break;
+        }
+    }
+    printf("<t:i> <m:fw> Q1 Steps to raise pen 10 mm from home: %d\n", steps_10mm);
+
+    /* Q1: How far above the ground is the pen tip after moving down five steps from the end limit?*/
+    WRITE_REGISTER(0x40000008, 0x03);
+    delay_us(20);
+    int end_guard = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x10))
+    {
+        if (end_guard >= 25)
+        {
+            printf("<t:i> <m:fw> Error: END limit not reached\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x07);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x03);
+        delay_us(200);
+        end_guard++;
+    }
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+
+    int moved_down_q1_5 = 0;
+    for (i = 0; i < 5; i++)
+    {
+        if (!(READ_REGISTER(0x40000004) & 0x08))
+        {
+            WRITE_REGISTER(0x40000008, 0x05);
+            delay_us(20);
+            WRITE_REGISTER(0x40000008, 0x01);
+            delay_us(200);
+            moved_down_q1_5++;
+        }
+        else
+        {
+            printf("<t:i> <m:fw> Q1 HOME limit active\n");
+            break;
+        }
+    }
+    float height_after_5_down_end_mm = 18.5f - (moved_down_q1_5 * 1.0f);
+    if (height_after_5_down_end_mm < 0.0f)
+    {
+        height_after_5_down_end_mm = 0.0f;
+    }
+    printf("<t:i> <m:fw> Q1 Height above ground after 5 steps down from end: %.2f mm\n", height_after_5_down_end_mm);
+}
