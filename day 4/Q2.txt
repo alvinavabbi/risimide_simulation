@@ -1,0 +1,34 @@
+#include "halo.h"
+#define printf sim_printf
+extern int sim_printf(const char* fmt, ...);
+
+void fw_main(void)
+{
+    /* Q2: How far can the pen rise from its initial position? */
+    WRITE_REGISTER(0x40000000, 0x07);
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+    int steps_to_home = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        if (steps_to_home >= 20)
+        {
+            printf("<t:i> <m:fw> Error: HOME limit not reached\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+        steps_to_home++;
+    }
+    float initial_height_mm = steps_to_home * 1.0f;
+    float max_rise_mm = 18.5f - initial_height_mm;
+
+    printf("<t:i> <m:fw> Q1.2 Max rise from initial position: %.2f mm\n", max_rise_mm);
+
+    while (1)
+    {
+        delay_us(10);
+    }
+}
