@@ -1,0 +1,49 @@
+#include "halo.h"
+#define printf sim_printf
+extern int sim_printf(const char* fmt, ...);
+
+void fw_main(void)
+{
+    /* Q3: How far above the ground is the pen tip after moving down five steps from its initial position? */
+    WRITE_REGISTER(0x40000000, 0x07);
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+    int i;
+    int remaining_to_ground = 0;
+    for (i = 0; i < 5; i++)
+    {
+        if (!(READ_REGISTER(0x40000004) & 0x08))
+        {
+            WRITE_REGISTER(0x40000008, 0x05);
+            delay_us(20);
+            WRITE_REGISTER(0x40000008, 0x01);
+            delay_us(200);
+        }
+        else
+        {
+            printf("<t:i> <m:fw> HOME limit reached early\n");
+            break;
+        }
+    }
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        if (remaining_to_ground >= 20)
+        {
+            printf("<t:i> <m:fw> Error: HOME limit not reached\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+        remaining_to_ground++;
+    }
+
+    printf("<t:i> <m:fw> Q.
+ 3 Height above ground after 5 steps down: %d mm\n", remaining_to_ground);
+
+    while (1)
+    {
+        delay_us(10);
+    }
+}
