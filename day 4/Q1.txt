@@ -1,0 +1,30 @@
+#include "halo.h"
+#define printf sim_printf
+extern int sim_printf(const char* fmt, ...);
+
+void fw_main(void)
+{
+    /* Q1: How far is the pen tip above the ground at startup? */
+    WRITE_REGISTER(0x40000000, 0x07);
+    WRITE_REGISTER(0x40000008, 0x01);
+    delay_us(20);
+    int steps_to_home = 0;
+    while (!(READ_REGISTER(0x40000004) & 0x08))
+    {
+        if (steps_to_home >= 20)
+        {
+            printf("<t:i> <m:fw> Error: HOME limit not reached\n");
+            break;
+        }
+        WRITE_REGISTER(0x40000008, 0x05);
+        delay_us(20);
+        WRITE_REGISTER(0x40000008, 0x01);
+        delay_us(200);
+        steps_to_home++;
+    }
+    printf("<t:i> <m:fw> Q1 Startup height above ground: %d mm (%d steps)\n", steps_to_home, steps_to_home);
+     while (1)
+    {
+        delay_us(10);
+    }
+}
